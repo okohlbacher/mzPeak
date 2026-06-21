@@ -1137,6 +1137,13 @@ pub trait AbstractMzPeakWriter {
                 data_props =
                     data_props.set_column_encoding(c.path().clone(), Encoding::DELTA_BINARY_PACKED);
             }
+            // BRFP patch: compact integer TOF column -> byte-stream-split + dict off
+            // (the crate otherwise gates BSS on float `.mz` columns only).
+            if c.name().contains("tof") {
+                data_props = data_props
+                    .set_column_encoding(c.path().clone(), Encoding::BYTE_STREAM_SPLIT)
+                    .set_column_dictionary_enabled(c.path().clone(), false);
+            }
         }
 
         if let Some(encryption_props) = encryption_properties {
@@ -1264,6 +1271,13 @@ pub trait AbstractMzPeakWriter {
                 log::debug!("{}: delta binary packing", c.path());
                 data_props =
                     data_props.set_column_encoding(c.path().clone(), Encoding::DELTA_BINARY_PACKED);
+            }
+            // BRFP patch: compact integer TOF column -> byte-stream-split + dict off
+            // (the crate otherwise gates BSS on float `.mz` columns only).
+            if c.name().contains("tof") {
+                data_props = data_props
+                    .set_column_encoding(c.path().clone(), Encoding::BYTE_STREAM_SPLIT)
+                    .set_column_dictionary_enabled(c.path().clone(), false);
             }
         }
 
