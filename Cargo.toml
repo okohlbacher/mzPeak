@@ -8,6 +8,11 @@ name = "mzpeak_prototyping"
 path = "src/main.rs"
 
 [[example]]
+name = "grid_enc_error_bruker_tdf"
+path = "examples/grid_enc_error_bruker_tdf.rs"
+required-features = ["bruker"]
+
+[[example]]
 name = "convert"
 path = "examples/convert.rs"
 
@@ -51,7 +56,11 @@ path = "examples/extract_ref_object_store.rs"
 required-features = ["async"]
 
 [features]
-default = ["async", ]
+default = ["async", "bruker"]
+
+# Bruker TDF grid models (mzdata `bruker_tdf`, timsrust, SQLite). Readers of other
+# data can turn it off to avoid the SQLite/timsrust dependencies.
+bruker = ["mzdata/bruker_tdf", "dep:timsrust"]
 
 async = ["dep:tokio", "dep:async_zip", "dep:object_store", "parquet/async", "dep:futures", "mzdata/async_partial", "dep:url", "dep:opendal", "dep:object_store_opendal"]
 s3 = ["object_store/aws", "async"]
@@ -64,8 +73,8 @@ parquet = { version = "57.0.0", features = ["encryption"] }
 env_logger = "0.11.8"
 itertools = "0.14.0"
 log = "0.4.27"
-mzdata = { version = "0.67.1", features = ["serde", "bruker_tdf", "nalgebra", "zstd", "numpress", "imzml", "cv"] }
-timsrust = { version = "0.4.1", default-features = false, features = ["tdf"] }
+mzdata = { version = "0.67.1", features = ["serde", "nalgebra", "zstd", "numpress", "imzml", "cv"] }
+timsrust = { version = "0.4.1", default-features = false, features = ["tdf"], optional = true }
 serde = { version = "1.0.219", features = ["derive"] }
 mzpeaks = "1.0.9"
 num-traits = "0.2.19"

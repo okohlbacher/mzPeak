@@ -1,13 +1,28 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+#[cfg(feature = "bruker")]
 use mzdata::io::tdf::{MzCalibrationModel2, TimsCalibrationModel2, clamp_u32};
-use mzdata::params::{ParamDescribed, ParamLike};
+/// `mzdata::io::tdf::clamp_u32`, which only exists with `mzdata`'s `bruker_tdf` feature
+#[cfg(not(feature = "bruker"))]
+fn clamp_u32(value: f64) -> u32 {
+    const MAX_INDEX: f64 = (u32::MAX - 1) as f64;
+    if value.is_nan() || value < 0.0 {
+        0
+    } else if value >= MAX_INDEX {
+        u32::MAX - 1
+    } else {
+        value.round() as u32
+    }
+}
+use mzdata::params::ParamDescribed;
+#[cfg(feature = "bruker")]
+use mzdata::params::{ParamLike, ParamValue};
 use mzdata::spectrum::{ArrayType, BinaryArrayMap};
 use mzdata::spectrum::bindata::{BuildArrayMapFrom, ByteArrayView};
 use mzdata::{
     curie,
-    params::{CURIE, Param, ParamValue},
+    params::{CURIE, Param},
 };
 use mzpeaks::{CentroidLike, DeconvolutedCentroidLike, MZLocated, MassLocated, Tolerance};
 
@@ -388,9 +403,11 @@ impl GridModelLike for SquareRootLinearGrid {
     }
 }
 
+#[cfg(feature = "bruker")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TimsTofMzGrid2(mzdata::io::tdf::MzCalibrationModel2);
 
+#[cfg(feature = "bruker")]
 impl TimsTofMzGrid2 {
     pub fn new(mz_calibration_model2: mzdata::io::tdf::MzCalibrationModel2) -> Self {
         Self(mz_calibration_model2)
@@ -399,20 +416,24 @@ impl TimsTofMzGrid2 {
     pub const ACCESSION: CURIE = curie!(MS:9999002);
 }
 
+#[cfg(feature = "bruker")]
 impl From<mzdata::io::tdf::MzCalibrationModel2> for TimsTofMzGrid2 {
     fn from(value: mzdata::io::tdf::MzCalibrationModel2) -> Self {
         Self(value)
     }
 }
 
+#[cfg(feature = "bruker")]
 impl Eq for TimsTofMzGrid2 {}
 
+#[cfg(feature = "bruker")]
 impl PartialOrd for TimsTofMzGrid2 {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
+#[cfg(feature = "bruker")]
 impl Ord for TimsTofMzGrid2 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.0.model_type.cmp(&other.0.model_type).then(
@@ -436,6 +457,7 @@ impl Ord for TimsTofMzGrid2 {
     }
 }
 
+#[cfg(feature = "bruker")]
 impl GridModelLike for TimsTofMzGrid2 {
     fn grid_type(&self) -> CURIE {
         Self::ACCESSION
@@ -506,17 +528,21 @@ impl GridModelLike for TimsTofMzGrid2 {
     }
 }
 
+#[cfg(feature = "bruker")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TimsTofTimsLinearGrid2(mzdata::io::tdf::TimsCalibrationModel2);
 
+#[cfg(feature = "bruker")]
 impl Eq for TimsTofTimsLinearGrid2 {}
 
+#[cfg(feature = "bruker")]
 impl PartialOrd for TimsTofTimsLinearGrid2 {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
+#[cfg(feature = "bruker")]
 impl Ord for TimsTofTimsLinearGrid2 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.0.c6.total_cmp(&other.0.c6).then(
@@ -530,12 +556,14 @@ impl Ord for TimsTofTimsLinearGrid2 {
     }
 }
 
+#[cfg(feature = "bruker")]
 impl From<mzdata::io::tdf::TimsCalibrationModel2> for TimsTofTimsLinearGrid2 {
     fn from(value: mzdata::io::tdf::TimsCalibrationModel2) -> Self {
         Self::new(value)
     }
 }
 
+#[cfg(feature = "bruker")]
 impl TimsTofTimsLinearGrid2 {
     pub const ACCESSION: CURIE = curie!(MS:9999001);
 
@@ -556,6 +584,7 @@ impl TimsTofTimsLinearGrid2 {
     }
 }
 
+#[cfg(feature = "bruker")]
 impl GridModelLike for TimsTofTimsLinearGrid2 {
     fn grid_type(&self) -> CURIE {
         Self::ACCESSION
@@ -595,6 +624,7 @@ impl GridModelLike for TimsTofTimsLinearGrid2 {
     }
 }
 
+#[cfg(feature = "bruker")]
 impl From<TimsTofTimsLinearGrid2> for GridEncoding {
     fn from(v: TimsTofTimsLinearGrid2) -> Self {
         Self::TimsTofTims2(v)
@@ -605,10 +635,13 @@ impl From<TimsTofTimsLinearGrid2> for GridEncoding {
 pub enum GridEncoding {
     Linear(LinearGrid),
     SquareRootLinear(SquareRootLinearGrid),
+    #[cfg(feature = "bruker")]
     TimsTofTims2(TimsTofTimsLinearGrid2),
+    #[cfg(feature = "bruker")]
     TimsTofMzGrid2(TimsTofMzGrid2),
 }
 
+#[cfg(feature = "bruker")]
 impl From<TimsTofMzGrid2> for GridEncoding {
     fn from(v: TimsTofMzGrid2) -> Self {
         Self::TimsTofMzGrid2(v)
@@ -642,7 +675,9 @@ macro_rules! grid_dp {
         match $d {
             GridEncoding::Linear($r) => $e,
             GridEncoding::SquareRootLinear($r) => $e,
+            #[cfg(feature = "bruker")]
             GridEncoding::TimsTofTims2($r) => $e,
+            #[cfg(feature = "bruker")]
             GridEncoding::TimsTofMzGrid2($r) => $e,
         }
     };
@@ -674,9 +709,11 @@ impl GridModelLike for GridEncoding {
             SquareRootLinearGrid::ACCESSION => {
                 SquareRootLinearGrid::from_param(parameters).map(Self::from)
             }
+            #[cfg(feature = "bruker")]
             TimsTofTimsLinearGrid2::ACCESSION => {
                 TimsTofTimsLinearGrid2::from_param(parameters).map(Self::from)
             }
+            #[cfg(feature = "bruker")]
             TimsTofMzGrid2::ACCESSION => TimsTofMzGrid2::from_param(parameters).map(Self::from),
             _ => None,
         }
@@ -693,9 +730,11 @@ impl GridModelLike for GridEncoding {
             SquareRootLinearGrid::ACCESSION => {
                 SquareRootLinearGrid::from_parameters(grid_type, parameters).map(Self::from)
             }
+            #[cfg(feature = "bruker")]
             TimsTofTimsLinearGrid2::ACCESSION => {
                 TimsTofTimsLinearGrid2::from_parameters(grid_type, parameters).map(Self::from)
             }
+            #[cfg(feature = "bruker")]
             TimsTofMzGrid2::ACCESSION => {
                 TimsTofMzGrid2::from_parameters(grid_type, parameters).map(Self::from)
             }
@@ -887,6 +926,7 @@ mod test {
     use std::io;
     use mzdata::{self, prelude::*};
 
+    #[cfg(feature = "bruker")]
     #[test]
     fn test_load_from_tdf() -> io::Result<()> {
         let mut reader = mzdata::MZReader::open_path("test/data/diaPASEF.d")?;
