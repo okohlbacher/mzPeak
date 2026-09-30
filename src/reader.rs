@@ -3179,6 +3179,7 @@ mod test {
         Ok(())
     }
 
+    #[cfg(feature = "bruker")]
     #[test_log::test]
     fn test_read_grids() -> io::Result<()> {
         let reader = MzPeakReader::new("diaPASEF.grid.mzpeak")?;
